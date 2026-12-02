@@ -93,6 +93,8 @@ What the runner does for you:
 
 Rules that decide whether the number means anything are in [`skills/skill-eval/SKILL.md`](skills/skill-eval/SKILL.md). The short version: the rubric is the eval. The first draft of the `linkedin-post` rubric failed both arms 0 of 2 because it banned a closing question the skill never forbids. Grade what the skill claims to change, as hard checks.
 
+**It's working if:** each report ends in KEEP, NEUTRAL, or DELETE with the pass rate of both arms, `JUDGE_ERROR` rows sit outside the count, and you have cut at least one skill because of a verdict.
+
 ## Usage: retro
 
 - `/retro` at the end of a rough session: finds the loops and corrections in this transcript and lands a structural fix, or a memory note when no hook or rule can enforce it.
@@ -101,6 +103,8 @@ Rules that decide whether the number means anything are in [`skills/skill-eval/S
 `bin/retro-sweep.sh` runs the sweep headless. It fails loudly when the watermark does not advance, because one run died after a single turn and the loop did nothing for a week without anyone noticing.
 
 After the sweep it runs a memory consolidation pass. `bin/memory-lint` (no LLM) lists dead paths, dangling `[[links]]`, orphans and superseded memories, and a headless pass fixes at most 15 a week. Retired memories move to `memory-archive/` beside the store, with a row in `memory-archive/LOG.md`, instead of being deleted. A tarball of the store taken before the pass is the rollback.
+
+**It's working if:** each failure the retro names ends as a hook, a skill edit, or a rule you can point to, the same correction stops showing up in later sweeps, and the watermark file moves forward after every run.
 
 Optional settings (env vars):
 
