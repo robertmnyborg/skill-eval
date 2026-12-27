@@ -63,7 +63,7 @@ The WorkOS/Case lesson: **don't fix the mistake, fix the harness so it can't rec
 
 Per-session retros spot-check; the failures that matter cluster ACROSS sessions. Sweep mode is the trace-sweeping half of the loop (weekly via `bin/retro-sweep.sh`, or on demand).
 
-0. **Check that last sweep's fixes are still live.** Diff each hook or skill the last report names against what is installed now. (Provenance: one week a separate test script reverted every hook fix an hour after the sweep reported them as landed, and the same block hit 24 more sessions.) Find out why a fix was reverted before you land it again.
+0. **Check that last sweep's fixes are still live.** Diff each hook or skill the last report names against what is installed now. (Provenance: one week a separate scoring script reverted every hook fix an hour after the sweep reported them as landed, and the same block hit 24 more sessions.) Find out why a fix was reverted before you land it again.
 1. **Window**: read `~/.claude/.retro-sweep-last` (ISO timestamp); default to 7 days back if absent. Collect all transcript JSONLs under `~/.claude/projects/*/` modified since then. For files over 50 MB, read only the typed prompts and the reply before each. They are the longest sessions of the window: one week two were skipped, and one of them held the worst failure loop.
 
    macOS `find -newermt` does NOT parse an ISO `...Z` string (it returns nothing, silently).
