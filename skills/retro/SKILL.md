@@ -16,6 +16,12 @@ The WorkOS/Case lesson: **don't fix the mistake, fix the harness so it can't rec
    - A dead end: an approach abandoned after multiple attempts.
    - A surprising environment fact discovered the hard way (missing binary, wrong path, API quirk).
 
+   - A slow find: the session took many calls to locate a file or fact. Fix with a pointer (a line in the repo's CLAUDE.md, or a memory) at the place the session looked first.
+   - An expensive call: a tool result far larger than the answer needed, or a tool or MCP server that is token-heavy every time. Fix with a narrower command, a wrapper script, or a subagent.
+   - A mistake the review step should have caught (`/code-review`, a reviewer subagent, CI). Put the rule where the reviewer reads it (a check, or the repo's coding standards), not in always-on text the implementing session carries. The reviewer gets a diff with no context pressure.
+   - An unrecorded decision: the session picked between real options and wrote down neither the reason nor the risk it accepted.
+   - A no-op instruction: a line in CLAUDE.md or a skill that the session never followed, or that changed nothing about what it did. Cutting it is a fix.
+
    Quick scan of recent transcripts:
    ```bash
    ls -t ~/.claude/projects/*/[0-9a-f]*.jsonl 2>/dev/null | head -3
@@ -26,6 +32,15 @@ The WorkOS/Case lesson: **don't fix the mistake, fix the harness so it can't rec
 2. **Distill each signal into ONE gotcha.** Not a narrative — a rule the next session can act on. "X fails because Y; do Z instead." Drop anything already obvious from the code, git history, or existing memory.
 
 3. **Structural fix FIRST, memory gotcha as fallback.** For each gotcha, ask: can a hook, skill edit, CLAUDE.md line, allowlist entry, or wrapper script make this failure *impossible* rather than *remembered*? If yes, make that edit now (it's reviewable in git) and skip the memory file — a constraint the harness enforces beats one the model must recall. Write a memory gotcha only when no structural fix exists (tacit knowledge, judgment calls, external-world facts). A correction the user made twice and that COULD be a hook but was memorialized instead is a retro failure. When you do write a memory instead, add a `**No check because:**` line naming why no predicate (hook, lint, gate) can catch it; a memory without that line is a check nobody tried to write.
+
+   **Pick the cheapest form that works, in this order:**
+   1. **Hook:** the failure is mechanical and shows in the tool loop (a known-bad call, a recurring error string, a write that needs checking). The model cannot skip it and it costs no context.
+   2. **Script on your PATH:** a deterministic step the session did by hand and got wrong or did slowly.
+   3. **Skill edit or new skill:** a procedure with a clear trigger. It loads only when the trigger fires.
+   4. **Subagent:** a bounded job with a big input and a small answer.
+   5. **Always-on text (CLAUDE.md, the memory index):** last, and only for a short rule that applies to every session. You pay for it on every turn, so cut an equal or larger line from the same file in the same edit, and name the cut in the report.
+
+   **"No change" is a valid disposition.** If the evidence does not show the fix would have prevented the failure, change nothing and report `no change: <why>`.
 
 4. **When memory is the right disposition, write it** following the user's memory format exactly (frontmatter `name`/`description`/`metadata.type`, then body with **Why:** / **How to apply:** for feedback/project types). Check for an existing file that already covers it and update that instead of duplicating. Type guide:
    - environment/API landmine → `reference`
@@ -48,13 +63,14 @@ The WorkOS/Case lesson: **don't fix the mistake, fix the harness so it can't rec
 
 Per-session retros spot-check; the failures that matter cluster ACROSS sessions. Sweep mode is the trace-sweeping half of the loop (weekly via `bin/retro-sweep.sh`, or on demand).
 
-1. **Window**: read `~/.claude/.retro-sweep-last` (ISO timestamp); default to 7 days back if absent. Collect all transcript JSONLs under `~/.claude/projects/*/` modified since then (skip files >50MB; sample the newest 30 if more).
+0. **Check that last sweep's fixes are still live.** Diff each hook or skill the last report names against what is installed now. (Provenance: one week a separate test script reverted every hook fix an hour after the sweep reported them as landed, and the same block hit 24 more sessions.) Find out why a fix was reverted before you land it again.
+1. **Window**: read `~/.claude/.retro-sweep-last` (ISO timestamp); default to 7 days back if absent. Collect all transcript JSONLs under `~/.claude/projects/*/` modified since then. For files over 50 MB, read only the typed prompts and the reply before each. They are the longest sessions of the window: one week two were skipped, and one of them held the worst failure loop.
 
    macOS `find -newermt` does NOT parse an ISO `...Z` string (it returns nothing, silently).
    Convert the watermark to local time first:
    ```bash
    WM_LOCAL=$(date -r "$(date -j -u -f %Y-%m-%dT%H:%M:%SZ "$(cat ~/.claude/.retro-sweep-last)" +%s)" +'%Y-%m-%d %H:%M:%S')
-   find ~/.claude/projects -maxdepth 2 -name '*.jsonl' -newermt "$WM_LOCAL" -size -50M
+   find ~/.claude/projects -maxdepth 2 -name '*.jsonl' -newermt "$WM_LOCAL"
    ```
 
    **Project dirs start with `-`** (`-Users-you`, and `-` itself for a session run from `/`,
@@ -130,6 +146,8 @@ Per-session retros spot-check; the failures that matter cluster ACROSS sessions.
    ```
 
    Flag any session over **$50 equivalent**, and the top session if it exceeds **30% of the window's total spend**. **Roll `wf_*` rows into their parent first**: Workflow runs bill as separate `wf_<id>` sessions in ccusage, so a parent that fans out looks cheap. Find the parent with `grep -l wf_<id> ~/.claude/projects/*/*.jsonl` (exclude the sweep's own transcript) and add the children's cost before applying either threshold. Measured once: a parent was 11% of the window on its own and 31.5% with its three workflow children. For each flagged session, identify it (project dir, first user prompt, span) and treat it as a failure cluster: the structural fix is session hygiene — fresh context per task, `/compact` or restart at topic boundaries.
+
+   **Split interactive from unattended spend.** Headless runs, evals and loops spend money nobody watches. Total them apart from the sessions you typed in, and flag the unattended total if it grew more than $25 in a week: name the top folder and what the spend bought.
 
    **Measure span in real user prompts, not file mtime.** Transcript mtimes get bulk-touched and will tell you a 16-hour session ran for three days:
 

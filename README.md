@@ -97,8 +97,8 @@ Rules that decide whether the number means anything are in [`skills/skill-eval/S
 
 ## Usage: retro
 
-- `/retro` at the end of a rough session: finds the loops and corrections in this transcript and lands a structural fix, or a memory note when no hook or rule can enforce it.
-- `/retro sweep`: clusters failures across every transcript since the last sweep, flags sessions over $50 or over 30% of the window's spend, and writes `~/.claude/.retro-sweep-last` as its watermark.
+- `/retro` at the end of a rough session: finds the loops, slow searches, oversized tool results and corrections in this transcript. It fixes each with the cheapest form that works (hook, script, skill, subagent, then CLAUDE.md), writes a memory note when none of those can enforce it, or reports "no change" when the evidence is thin.
+- `/retro sweep`: checks that the last sweep's fixes are still installed, clusters failures across every transcript since then, flags sessions over $50 or over 30% of the window's spend, and writes `~/.claude/.retro-sweep-last` as its watermark.
 
 `bin/retro-sweep.sh` runs the sweep headless. It fails loudly when the watermark does not advance, because one run died after a single turn and the loop did nothing for a week without anyone noticing.
 
